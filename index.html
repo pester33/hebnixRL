@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PPModLoader</title>
+<meta name="description" content="A free mod loader for People Playground on Windows. Works on its own, no BepInEx needed.">
+<meta property="og:title" content="PPModLoader">
+<meta property="og:description" content="Get C# mods running in People Playground again. Works on its own, no BepInEx needed.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ff9926'/%3E%3Cpath d='M16 5v7M10 17a6 6 0 1 0 12 0' fill='none' stroke='%23181512' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--o:#ff9926;--k:#181512;--bg:light-dark(#fff,#181512);--ink:light-dark(#181512,#f6f0e8);--soft:light-dark(#5d544a,#b9ada0);--line:light-dark(#e4dcd2,#3a332c);--panel:light-dark(#f7f2eb,#241f1a)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-weight:800;font-size:clamp(40px,7vw,60px);line-height:1.02;letter-spacing:-.02em;text-wrap:balance}h2{font-weight:800;font-size:clamp(28px,4.4vw,38px);line-height:1.1;letter-spacing:-.01em;text-wrap:balance}h3{font-size:19px;font-weight:700}
+a{color:inherit;text-underline-offset:3px}.w{max-width:1140px;margin:auto;padding-inline:max(5vw,18px)}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:10px 24px;border-radius:10px;background:var(--k);color:#fff;font-weight:700;text-decoration:none}.btn:hover{background:#39312a}
+.btn.s{min-height:46px;padding:8px 18px;background:var(--o);color:var(--k)}.btn.s:hover{background:#ffb157}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--o);color:var(--k);overflow:hidden}
+nav{display:flex;flex-wrap:wrap;gap:4px 22px;padding-block:14px;font-weight:500}nav a{text-decoration:none;padding:10px 0}nav a:hover{text-decoration:underline}nav b{padding:10px 0;margin-right:auto;font-weight:800}
+.h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,5vw,64px)}
+.t{padding-block:clamp(28px,6vw,84px) 48px;display:grid;gap:20px;align-content:start;justify-items:start}.t p{font-size:19px;max-width:32em}.t small{font-size:15px}
+.rig{position:relative;padding-top:144px;padding-bottom:128px}
+.rig>svg.cab{position:absolute;left:50%;top:0;translate:-50% 0;width:240px;height:146px}
+.win{position:relative;background:#17171c;color:#ededed;border-radius:6px;font-size:14px;line-height:1.4;box-shadow:0 14px 0 #0002;transform-origin:50% -300px;animation:sw 2.6s ease-out 1}
+@keyframes sw{0%{rotate:-2.2deg}30%{rotate:1.3deg}58%{rotate:-.7deg}82%{rotate:.3deg}100%{rotate:0deg}}
+.win header{padding:10px 14px;color:var(--o);font-weight:700}.win ul{list-style:none;margin:0;padding:0 12px;display:grid;gap:7px}
+.win li{background:#29292f;padding:9px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}.win li i{font-style:normal;color:#a9a9b0;font-size:13px}
+.win li em{font-style:normal;color:#fd8;font-size:13px;grid-column:1/-1}
+.win button{font:700 14px Rubik,sans-serif;min-height:44px;min-width:92px;border:0;border-radius:4px;background:var(--o);color:#000;cursor:pointer}.win button.off{background:#44444d;color:#fff}
+.win footer{padding:10px 14px 12px;color:#b3b3bb;font-size:13px;min-height:42px}
+.floor{position:absolute;left:0;right:0;bottom:0;height:112px;width:100%}
+.ground{height:26px;background:var(--k)}
+@media(max-width:820px){.h{grid-template-columns:minmax(0,1fr);gap:0}.t{padding-bottom:12px}}
+@media(max-width:480px){nav b{flex-basis:100%}nav{gap:0 20px}}
+</style>
+<div class="hero">
+  <nav class="w"><b>PPModLoader</b><a href="#install">Install</a><a href="#mods">Mods</a><a href="#make">Make a mod</a><a href="#help">Help</a></nav>
+  <div class="w h">
+    <div class="t">
+      <h1>Mods for People Playground, back on</h1>
+      <p>PPModLoader gets C# mods from your Mods folder running again. It works on its own, so you don't need BepInEx or anything else.</p>
+      <a class="btn" href="download/PPModLoader.zip" download>Download for Windows</a>
+      <small>Version 2.0.0 beta, 1.1 MB zip, free. This version is new, so expect a bug or two.</small>
+    </div>
+    <div class="rig">
+      <svg class="cab" viewBox="0 0 240 146" aria-hidden="true"><path d="M60 0h120v12H60z" fill="#181512"/><path d="M120 0v62" stroke="#181512" stroke-width="7"/><rect x="101" y="52" width="38" height="30" rx="6" fill="#181512"/><path d="M120 80v10a13 13 0 1 1-13 13" fill="none" stroke="#181512" stroke-width="9" stroke-linecap="round"/><path d="M120 114 26 146M120 114l94 32" stroke="#181512" stroke-width="4"/></svg>
+      <div class="win" role="group" aria-label="Demo of the PPModLoader window">
+        <header>PPMODLOADER 2.0.0</header>
+        <ul id="demo"></ul>
+        <footer id="msg" aria-live="polite">This is a demo with made-up mods. Try the buttons.</footer>
+      </div>
+      <svg class="floor" viewBox="0 0 520 112" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        <g><path d="M34 34h78v78H34z" fill="#b5662a"/><path d="M34 34h78v12H34z" fill="#d07c38"/><path d="M96 34h16v78H96z" fill="#8f4d1d"/><path d="m42 104 46-50M42 54l46 50" stroke="#8f4d1d" stroke-width="7"/></g>
+        <g><path d="M126 66h46v46h-46z" fill="#b5662a"/><path d="M126 66h46v8h-46z" fill="#d07c38"/><path d="M162 66h10v46h-10z" fill="#8f4d1d"/></g>
+        <g><rect x="392" y="22" width="62" height="90" rx="7" fill="#4b5a63"/><path d="M438 22h9a7 7 0 0 1 7 7v76a7 7 0 0 1-7 7h-9z" fill="#35424a"/><path d="M389 48h68M389 82h68" stroke="#6b7c86" stroke-width="6" stroke-linecap="round"/></g>
+        <g><circle cx="344" cy="88" r="24" fill="#c23b2e"/><path d="M344 64a24 24 0 0 1 0 48 30 30 0 0 0 0-48" fill="#92261c"/><circle cx="335" cy="79" r="6" fill="#e4695c"/></g>
+      </svg>
+    </div>
+  </div>
+  <div class="ground"></div>
+</div>
+
+<style>
+section{padding-block:clamp(44px,7vw,84px)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:28px;padding:0;list-style:none}
+.steps li{border-top:6px solid var(--o);padding-top:16px;display:grid;gap:8px;align-content:start}.steps b,kbd{font-weight:700}
+kbd{font:700 15px Rubik,sans-serif;border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:1px 8px;background:var(--panel)}
+.note{margin-top:28px;background:var(--panel);padding:16px 20px;border-radius:10px;max-width:760px}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr);gap:24px}}
+</style>
+<section id="install"><div class="w">
+  <h2>Install it in three steps</h2>
+  <ol class="steps">
+    <li><h3>Open the game folder</h3><p>In Steam, right-click People Playground, then choose <b>Manage</b> and <b>Browse local files</b>.</p></li>
+    <li><h3>Unzip into it</h3><p>Put everything from the zip right next to <b>People Playground.exe</b>. Don't leave it in a folder of its own.</p></li>
+    <li><h3>Play and press <kbd>F7</kbd></h3><p>Your mods are listed there, all turned off. Turn on the ones you want, then load a map.</p></li>
+  </ol>
+  <p class="note"><b>Already use BepInEx?</b> PPModLoader replaces its start file, so BepInEx and its plugins stop loading. To go back, install BepInEx again.</p>
+</div></section>
+
+<style>
+.safe{background:var(--k);color:#f6f0e8}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,5vw,64px)}
+.safe p{margin-top:14px;color:#d8cdc0}.safe dl{margin:0;display:grid;gap:18px}.safe dt{font-weight:700;color:var(--o);font-size:19px}.safe dd{margin:2px 0 0;color:#e9e0d6}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="safe"><div class="w two">
+  <div><h2>Mods stay off until you say so</h2><p>Mods are real programs, and bad ones can harm your PC. PPModLoader checks each C# mod's code before it can run. No check catches everything, so still only use mods from people you trust.</p></div>
+  <dl>
+    <div><dt>Blocks risky code</dt><dd>A mod that wants your files, the internet, Steam or other programs is blocked. You see why, and you decide.</dd></div>
+    <div><dt>Asks again after changes</dt><dd>If a mod's code changes, it turns off until you turn it on again.</dd></div>
+    <div><dt>Warns about plugins</dt><dd>Plugins are finished DLL files that can't be checked this way. Each one needs a separate yes from you.</dd></div>
+  </dl>
+</div></section>
+
+<style>
+.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:28px}
+.mods article{background:var(--panel);border-radius:14px;padding:24px;display:grid;gap:12px;align-content:space-between;justify-items:start}.mods div{display:grid;gap:8px}.mods small{font-size:15px;color:var(--soft)}
+@media(max-width:700px){.mods{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="mods"><div class="w">
+  <h2>Plugins made for PPModLoader</h2>
+  <p style="margin-top:12px;max-width:42em">Unzip these into the game folder the same way, restart the game, then turn them on in the <kbd>F7</kbd> window.</p>
+  <div class="mods">
+    <article><div><h3>Multiplayer</h3><p>Play with friends using a join code or a Steam invite. See each other's cursors, and get told when someone has a mod you don't.</p><small>Version 1.1.0 beta. Press F8 in game. Everyone needs it.</small></div><a class="btn s" href="download/Multiplayer.zip" download>Download Multiplayer</a></article>
+    <article><div><h3>PP 3D</h3><p>Gives the game a 3D look: objects get real thickness, and you can turn the camera around them.</p><small>Version 1.1.0, experimental. F9 turns 3D on or off, F10 is free look.</small></div><a class="btn s" href="download/PP3D.zip" download>Download PP 3D</a></article>
+  </div>
+</div></section>
+
+<style>
+.code{background:#17171c;color:#ededed;border-radius:10px;overflow:hidden}.code+.code{margin-top:16px}.code header{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 18px;background:#29292f;font-weight:500;font-size:15px}
+.code button{font:700 14px Rubik,sans-serif;min-height:44px;padding:0 16px;background:none;color:var(--o);border:0;cursor:pointer}pre{margin:0;padding:16px 18px;overflow-x:auto;font:14px/1.55 ui-monospace,Consolas,monospace}
+.how{display:grid;gap:14px;justify-items:start;align-content:start}
+#make{border-top:1px solid var(--line)}
+</style>
+<section id="make"><div class="w two">
+  <div class="how">
+    <h2>Make your first mod</h2>
+    <p>A mod is a folder inside the game's <b>Mods</b> folder with two files in it. This one adds a very heavy brick to the spawn menu.</p>
+    <p>PPModLoader turns the code into a mod for you, so there's nothing else to install. If there's a mistake, the <kbd>F7</kbd> window shows the file and line.</p>
+    <a class="btn s" href="download/HeavyBrick.zip" download>Download this example</a>
+  </div>
+  <div>
+    <div class="code"><header>mod.json <button data-c="c1">Copy</button></header><pre id="c1">{
+  "Name": "Heavy Brick",
+  "Author": "You",
+  "Description": "A brick that weighs a ton.",
+  "ModVersion": "1.0",
+  "EntryPoint": "Mod.Mod",
+  "Scripts": [ "script.cs" ]
+}</pre></div>
+    <div class="code"><header>script.cs <button data-c="c2">Copy</button></header><pre id="c2">using UnityEngine;
+
+namespace Mod
+{
+    public class Mod
+    {
+        public static void Main()
+        {
+            ModAPI.Register(new Modification
+            {
+                OriginalItem = ModAPI.FindSpawnable("Brick"),
+                NameOverride = "Heavy Brick",
+                DescriptionOverride = "A brick that weighs a ton.",
+                AfterSpawn = instance =&gt;
+                {
+                    instance.GetComponent&lt;Rigidbody2D&gt;().mass = 1000f;
+                }
+            });
+        }
+    }
+}</pre></div>
+  </div>
+</div></section>
+
+<style>
+#help{background:var(--panel)}details{border-top:1px solid var(--line);padding:4px 0}details:last-of-type{border-bottom:1px solid var(--line)}summary{font-weight:700;font-size:18px;padding:14px 0;cursor:pointer}details p{padding-bottom:16px;max-width:44em}
+.f{background:var(--o);color:var(--k);padding-block:32px;font-size:15px}.f .w{display:flex;flex-wrap:wrap;gap:8px 28px}.f p{flex:1 1 320px}code{font:14px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+</style>
+<section id="help"><div class="w">
+  <h2 style="margin-bottom:24px">If something goes wrong</h2>
+  <details open><summary>Nothing happens when I press F7</summary><p>Check that <b>winhttp.dll</b> and the <b>PPModLoader</b> folder are right next to People Playground.exe. If they are, open <b>PPModLoader\log.txt</b>: the last lines say what went wrong. If there's no log file, the loader never started.</p></details>
+  <details><summary>A mod says ERROR</summary><p>The code doesn't work with this version of the game. The F7 window shows the exact problem, which is what the mod's maker needs to fix it.</p></details>
+  <details><summary>A mod is on but its item isn't there</summary><p>Changes apply when a map loads. Go back to the menu and load the map again.</p></details>
+  <details><summary>My antivirus complains</summary><p>The loader starts through a file called winhttp.dll, and some antivirus programs distrust that method. Only use the zip from this page. You can check that yours is the same file: its SHA-256 should be <code>af25aaad390f92b8ce5d8c21eb6f36758ecb4fabf3c6e903d96b7bdc08ea66d3</code></p></details>
+  <details><summary>How do I remove it?</summary><p>Delete <b>winhttp.dll</b>, <b>doorstop_config.ini</b> and the <b>PPModLoader</b> folder. The game's own files are never changed.</p></details>
+</div></section>
+<footer class="f"><div class="w"><p>A fan project, not made or supported by the makers of People Playground.</p><a href="https://github.com/pester33/hebnixRL/tree/gh-pages/source">Source code</a><a href="licenses.txt">Open-source licenses</a></div></footer>
+
+<script>
+{
+const M=[{n:'Bouncy Ball',a:'Sample',on:1},{n:'Mega Magnet',a:'Sample'},{n:'Free Items',a:'Sample',why:'It uses the internet (UnityWebRequest)'}],
+u=document.getElementById('demo'),msg=document.getElementById('msg');
+const draw=()=>u.innerHTML=M.map((m,i)=>`<li><span><b>${m.n}</b> <i>by ${m.a}</i></span><button class="${m.on||m.why?'off':''}" data-i="${i}" aria-label="${m.why?'Review':m.on?'Turn off':'Turn on'} ${m.n}">${m.why?'Review':m.on?'Turn off':'Turn on'}</button>${m.why?`<em>Blocked. ${m.why}</em>`:''}</li>`).join('');
+u.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.i,m=M[i];
+ if(m.why)msg.textContent='The real window explains the risk here and lets you keep it blocked or trust that version.';
+ else{m.on=!m.on;msg.textContent=`${m.n} is ${m.on?'on':'off'}. Reload the map to apply it.`;draw();u.querySelector(`[data-i="${i}"]`).focus()}};
+draw();
+for(const b of document.querySelectorAll('[data-c]'))b.onclick=()=>{navigator.clipboard.writeText(document.getElementById(b.dataset.c).textContent).then(()=>b.textContent='Copied',()=>b.textContent='Select and copy');setTimeout(()=>b.textContent='Copy',1800)};
+}
+</script>
+</body>
+</html>
