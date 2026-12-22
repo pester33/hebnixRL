@@ -1,4 +1,4 @@
-PPModLoader, Multiplayer and PP 3D
+PPModLoader, Multiplayer, PP 3D and Handheld
 Copyright (C) 2026 pester33
 
 This program is free software: you can redistribute it and/or modify it under the terms of the

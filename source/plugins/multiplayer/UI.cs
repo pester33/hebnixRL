@@ -89,9 +89,13 @@ namespace PPMultiplayer
             catch { }
         }
 
+        // set by PPModLoader 2.0.1 and newer
+        static readonly System.Reflection.FieldInfo scaleField = typeof(PPModLoader.Main).GetField("UiScale");
+        float uiScale = 1f;
+
         bool MouseOverUi()
         {
-            Vector2 m = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+            Vector2 m = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y) / uiScale;
             if (MenuOpen && windowRect.Contains(m)) return true;
             if (InRoom && PendingWarnings.Count > 0) return true;
             return ChatOpen;
@@ -242,13 +246,17 @@ namespace PPMultiplayer
                 GUI.color = Color.white;
             }
 
+            float s = scaleField == null ? 1f : Mathf.Clamp((float)scaleField.GetValue(null), 1f, Mathf.Max(1f, Screen.height / (windowRect.height + 20f)));
+            if (s != uiScale) { uiScale = s; windowPlaced = false; }
+            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             if (MenuOpen)
             {
-                if (!windowPlaced) { windowRect.x = (Screen.width - windowRect.width) / 2; windowRect.y = (Screen.height - windowRect.height) / 2; windowPlaced = true; }
+                if (!windowPlaced) { windowRect.x = (Screen.width / uiScale - windowRect.width) / 2; windowRect.y = (Screen.height / uiScale - windowRect.height) / 2; windowPlaced = true; }
                 windowRect = GUI.Window(724601, windowRect, DrawWindow, "MULTIPLAYER", sWindow);
             }
 
             if (InRoom && PendingWarnings.Count > 0) DrawModWarning();
+            GUI.matrix = Matrix4x4.identity;
         }
 
         Vector2 ToGui(Vector2 world, Camera cam)
@@ -768,7 +776,7 @@ namespace PPMultiplayer
         void DrawModWarning()
         {
             float w = 520, h = Mathf.Min(380, 150 + PendingWarnings.Count * 42);
-            var r = new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h);
+            var r = new Rect((Screen.width / uiScale - w) / 2, (Screen.height / uiScale - h) / 2, w, h);
             GUI.color = new Color(0, 0, 0, 0.45f);
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), texWhite);
             GUI.color = Color.white;

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace PPMultiplayer
 {
-    [PPPlugin(Guid, "Multiplayer", "1.1.0")]
+    [PPPlugin(Guid, "Multiplayer", "1.1.1")]
     public class MultiplayerPlugin : PPPlugin
     {
         public const string Guid = "pester.ppmultiplayer";

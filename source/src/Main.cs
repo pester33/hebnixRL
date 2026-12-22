@@ -14,7 +14,10 @@ namespace PPModLoader
 
     public static class Main
     {
-        public const string Version = "2.0.0";
+        public const string Version = "2.0.1";
+        public static float UiScale = 1f;       // plugins can make our windows bigger, for small screens
+        static LoaderWindow window;
+        public static void ToggleWindow() { if (window) window.Toggle(); }
         internal static Setting<KeyCode> WindowKey;
         internal static Setting<bool> KeepOnAfterEdit;
         static int crashes;
@@ -38,7 +41,7 @@ namespace PPModLoader
             CSharpModLoader.Instance = loader;
             ModLoaderRegistry.AddLoader(loader);
             Patches.Apply(new Harmony("pester.ppmodloader"));
-            PluginHost.NewObject("PPModLoader").AddComponent<LoaderWindow>();
+            window = PluginHost.NewObject("PPModLoader").AddComponent<LoaderWindow>();
             PluginHost.StartAll();
             Log.Info("PPModLoader " + Version + " ready. " + WindowKey.Value + " opens the window.");
         }

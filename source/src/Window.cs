@@ -11,18 +11,20 @@ namespace PPModLoader
         bool open, placed, blocking; Global blocked;
         Rect rect = new Rect(0, 0, 640, 480);
         Vector2 scroll;
-        float hint = -1f;
+        float hint = -1f, scale = 1f;
         LoadedMod confirm; LoadedPlugin confirmPlugin;
-        GUIStyle win, text, small, title, btn, accent, box;
+        GUIStyle win, text, small, title, btn, accent, box, hintBtn;
         static readonly Color Orange = new Color(1f, 0.6f, 0.15f);
 
         void Update()
         {
             if (hint < 0f) hint = Time.unscaledTime + 15f;
-            if (Input.GetKeyDown(PPModLoader.Main.WindowKey.Value)) { open = !open; confirm = null; confirmPlugin = null; }
+            if (Input.GetKeyDown(PPModLoader.Main.WindowKey.Value)) Toggle();
             if (open && Input.GetKeyDown(KeyCode.Escape)) open = false;
             Block(open);
         }
+
+        public void Toggle() { open = !open; confirm = null; confirmPlugin = null; }
 
         void Block(bool on)
         {
@@ -48,6 +50,7 @@ namespace PPModLoader
             title = new GUIStyle(text) { fontSize = 14, fontStyle = FontStyle.Bold };
             btn = new GUIStyle(GUI.skin.button) { fontSize = 12, border = new RectOffset(0, 0, 0, 0), padding = new RectOffset(8, 8, 5, 5) };
             btn.normal.background = b0; btn.hover.background = b1; btn.active.background = o; btn.normal.textColor = btn.hover.textColor = Color.white;
+            hintBtn = new GUIStyle(btn) { richText = true, fontSize = 14 };
             accent = new GUIStyle(btn) { fontStyle = FontStyle.Bold }; accent.normal.background = accent.hover.background = o; accent.normal.textColor = accent.hover.textColor = Color.black;
             box = new GUIStyle(GUI.skin.box) { padding = new RectOffset(10, 10, 8, 8), margin = new RectOffset(0, 0, 0, 6) }; box.normal.background = light;
         }
@@ -56,16 +59,26 @@ namespace PPModLoader
         {
             var l = CSharpModLoader.Instance; if (l == null) return;
             Styles();
+            float s = Mathf.Clamp(PPModLoader.Main.UiScale, 1f, Mathf.Max(1f, Screen.height / 500f));
+            if (s != scale) { scale = s; placed = false; }
+            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
+            Show(l);
+            GUI.matrix = Matrix4x4.identity;
+        }
+
+        void Show(CSharpModLoader l)
+        {
             if (!open)
             {
-                if (Time.unscaledTime < hint)
+                // a button, because handhelds have no F7 key. It stays on the main menu and leaves maps after 15 seconds.
+                if (Time.unscaledTime < hint || !Global.main)
                 {
-                    var all = l.All; int on = all.Count(m => l.StateOf(m) == ModState.On);
-                    GUI.Label(new Rect(12, 34, 520, 22), "<color=#ff9926><b>PPModLoader</b></color>  " + all.Length + " mod(s), " + on + " on. Press <b>" + PPModLoader.Main.WindowKey.Value + "</b>", text);
+                    var all = l.All; int on = all.Count(m => l.StateOf(m) == ModState.On) + PluginHost.All.Count(p => p.Running);
+                    if (GUI.Button(new Rect(12, 34, 250, 44), "<color=#ff9926><b>PPModLoader</b></color>  " + on + " on  (" + PPModLoader.Main.WindowKey.Value + ")", hintBtn)) Toggle();
                 }
                 return;
             }
-            if (!placed) { rect.x = (Screen.width - rect.width) / 2; rect.y = (Screen.height - rect.height) / 2; placed = true; }
+            if (!placed) { rect.x = (Screen.width / scale - rect.width) / 2; rect.y = (Screen.height / scale - rect.height) / 2; placed = true; }
             rect = GUI.Window(724777, rect, Draw, "PPMODLOADER " + PPModLoader.Main.Version, win);
         }
 
