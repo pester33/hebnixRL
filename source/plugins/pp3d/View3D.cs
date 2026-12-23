@@ -21,7 +21,7 @@ namespace PP3D
         float hintUntil;
         Vector3 lastMouse;
         GUIStyle label;
-        readonly Extruder extruder = new Extruder();
+        readonly Extruder extruder = new Extruder(); public Extruder Blocks { get { return extruder; } }
 
         public bool Active { get { return On && main && Global.main; } }
         public Camera Main { get { return main; } }
@@ -181,8 +181,12 @@ namespace PP3D
             catch (System.Exception e) { Log.Error("PP 3D effects: " + e.Message); }
             foreach (var m in new[] { "Held", "Down", "Up" })
                 try { h.Patch(AccessTools.Method(typeof(InputSystem), m), new HarmonyMethod(typeof(Hooks), "KeysForBody"), null); } catch (System.Exception e) { Log.Error("PP 3D keys: " + e.Message); }
+            try { h.Patch(AccessTools.PropertySetter(typeof(PhysicalBehaviour), "ShowOutline"), new HarmonyMethod(typeof(Hooks), "Outline"), null); } catch (System.Exception e) { Log.Error("PP 3D outline: " + e.Message); }
             if (n == 0) Log.Error("PP 3D: the mouse won't line up in the tilted view.");
         }
+
+        // the green outline follows the hidden mouse, which means nothing in first person
+        static void Outline(ref bool __0) { if (Body.I && Body.I.On) __0 = false; }
 
         // the mouse has to point at what's drawn under it, also when the view is tilted
         static void ToWorld(Camera __instance, Vector3 __0, ref Vector3 __result)
@@ -199,8 +203,10 @@ namespace PP3D
         // in first person W A S D and the mouse are yours, so the game only gets a few of its own keys
         static bool KeysForBody(string __0, ref bool __result, System.Reflection.MethodBase __originalMethod)
         {
-            var b = Body.I; if (!b || !b.On || b.Menu) return true;
-            if (b.Spawning && __originalMethod.Name == "Up" && __0 == (b.Ahead.x < b.Position.x ? "spawnLeft" : "spawnRight")) { b.Spawning = false; __result = true; return false; }
+            var b = Body.I; if (!b || !b.On) return true;
+            if (__0 == "toybox") { __result = false; return false; } // Tab is your own menu key in here
+            if (b.Menu) return true;
+            if (b.Spawning && __originalMethod.Name == "Up" && __0 == b.SpawnKey) { b.Spawning = false; __result = true; return false; }
             if (__0 == "time" || __0 == "slowmo" || __0 == "undo" || __0 == "pause" || __0 == "toggleUi") return __0 != "time" || !b.UsesSpace;
             __result = false; return false;
         }

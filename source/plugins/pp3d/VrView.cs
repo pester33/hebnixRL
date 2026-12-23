@@ -201,7 +201,7 @@ namespace PP3D
             }
             else roomAt.x += b.TakeShift(Time.unscaledDeltaTime);
             rig = Room(roomYaw); rig.Scale = s;
-            float z = roomAt.z + rig.Turn(head).z * s; roomAt.z += Mathf.Clamp(z, -b.Height, b.Height) - z; // stay near the line everyone stands on
+            float z = roomAt.z + rig.Turn(head).z * s; roomAt.z += Mathf.Clamp(z, -b.Limit, b.Limit) - z; // stay in the room
             rig.Pivot = new Vector3(roomAt.x, b.FeetY, roomAt.z);
         }
         static Rig Room(float yaw)
@@ -230,7 +230,7 @@ namespace PP3D
                 roomAt.x += (was.x - now.x) * rig.Scale; roomAt.z += (was.z - now.z) * rig.Scale;
             }
             // B = menu screen in front of you, X = spawn what you picked, stick click = small stage
-            if (r.b && !r.wasB) { panelOpen = !panelOpen; b.Menu = panelOpen; panel.SetActive(panelOpen); if (panelOpen) FacePanel(rig.Point(pos), look); }
+            if (r.b && !r.wasB) { panelOpen = !panelOpen; b.Menu = panelOpen; if (panelOpen) Body.ShowItems(); panel.SetActive(panelOpen); if (panelOpen) FacePanel(rig.Point(pos), look); }
             if (l.a && !l.wasB) b.Spawn(); l.wasB = l.a; r.wasB = r.b;
             if (r.click && !r.wasClick) { r.wasClick = true; Stage = true; b.Leave(); View3D.I.On = true; placed = false; panelOpen = false; panel.SetActive(true); }
             r.wasClick = r.click;

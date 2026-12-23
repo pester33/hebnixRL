@@ -20,7 +20,8 @@ namespace PP3D
 
         Rigidbody2D rb; CapsuleCollider2D feet; PhysicsMaterial2D slip;
         readonly Fist[] fists = { new Fist(), new Fist() };
-        GameObject torso, floor; Mesh floorMesh; int floorCell = int.MinValue; float floorNext;
+        GameObject torso, floor; Mesh floorMesh; int floorCell = -1000000; float floorNext, floorAt; public readonly Lanes Room = new Lanes(); Global world; float nextSettle, nextHide; Rigidbody2D[] mine = new Rigidbody2D[0];
+        public float Limit { get { return Mathf.Max(0f, Room.Width - Height * .4f); } }
         Material mat;
         public float Yaw = 90f, Pitch; float side;      // 90 = looking right along the world
         bool wasOn3D, jump; float grounded, eyeY; Vector2 move, safe; int objects;
@@ -31,7 +32,7 @@ namespace PP3D
         {
             public GameObject go, arm; public Rigidbody2D rb; public CircleCollider2D col; public float z;
             public Vector3 target, aim; public bool grab, use, wasUse, drop, spent; public float punch = 9f, nextUse, hit;
-            public FixedJoint2D joint; public PhysicalBehaviour held; public float heldAngle, heldSign; public bool aims;
+            public FixedJoint2D joint; public PhysicalBehaviour held; public bool aims; public Lanes.Lane lane; public float lastZ, vz, laneOff;
             public readonly List<Collider2D> ignored = new List<Collider2D>(); public float forget;
         }
         // tells the fist how hard it hit, for the rumble in VR
@@ -43,7 +44,7 @@ namespace PP3D
         {
             if (Input.GetKeyDown(PP3DPlugin.BodyKey.Value) && !Vr) { if (On) Leave(); else Enter(false); }
             if (Spawning && Time.frameCount > spawnFrame + 1) Spawning = false;
-            if (!On) return;
+            if (!On) { if (Time.unscaledTime > nextSettle && Global.main) { nextSettle = Time.unscaledTime + .25f; Room.Settle(); } return; }
             if (!Global.main || !rb) { Leave(); return; }
             if (!Vr) Desktop();
             FollowCamera();
@@ -51,6 +52,7 @@ namespace PP3D
             // the game's panels only show when you open the menu
             if (!ui && Global.main.CanvasScaler) ui = Global.main.CanvasScaler.GetComponent<Canvas>();
             if (ui) ui.enabled = Menu || wasPaused;
+            if (Menu) SpawnHere(); if (Time.unscaledTime > nextHide) { nextHide = Time.unscaledTime + .15f; Room.HideFlat(); }
             DrawBody(); DrawFloor();
         }
 
@@ -59,7 +61,7 @@ namespace PP3D
             var v = View3D.I; if (!Global.main || !v.Main) return;
             try
             {
-                Height = MeasurePerson(); objects = LayerMask.NameToLayer("Objects"); if (objects < 0) objects = 0;
+                Height = MeasurePerson(); if (world != Global.main || Room.Settle()) Room.Forget(); world = Global.main; Room.Height = Height; Room.Width = Mathf.Clamp(PP3DPlugin.RoomWidth.Value, Height * 2f, 300f); foreach (var l in Room.All) for (int i = 0; i < 3; i++) l.off[i] = false; objects = LayerMask.NameToLayer("Objects"); if (objects < 0) objects = 0;
                 if (!mat) mat = Extruder.SolidMaterial();
                 var c = v.Main.transform.position; Vector2 at = new Vector2(c.x, c.y);
                 var down = Solid(at, Vector2.down, 500f); if (down.collider) at = down.point;
@@ -77,8 +79,9 @@ namespace PP3D
                     f.col = f.go.AddComponent<CircleCollider2D>(); f.col.radius = .65f; f.go.AddComponent<Knuckles>().f = f;
                     Physics2D.IgnoreCollision(f.col, feet); f.punch = 9f; f.held = null; f.joint = null; f.forget = 0f; f.ignored.Clear();
                 }
-                Physics2D.IgnoreCollision(fists[0].col, fists[1].col);
-                floor = new GameObject("PP3D floor"); floorMesh = new Mesh { hideFlags = HideFlags.HideAndDontSave }; floorMesh.MarkDynamic(); floor.AddComponent<MeshFilter>().sharedMesh = floorMesh; floor.AddComponent<MeshRenderer>().sharedMaterial = mat; floorCell = int.MinValue;
+                Physics2D.IgnoreCollision(fists[0].col, fists[1].col); mine = new[] { rb, fists[0].rb, fists[1].rb }; foreach (var f in fists) { f.lane = null; f.lastZ = f.vz = 0f; }
+                Widen(); Room.Scan(mine);
+                floor = new GameObject("PP3D floor"); floorMesh = new Mesh { hideFlags = HideFlags.HideAndDontSave }; floorMesh.MarkDynamic(); floor.AddComponent<MeshFilter>().sharedMesh = floorMesh; floor.AddComponent<MeshRenderer>().sharedMaterial = mat; floorCell = -1000000;
             }
             catch (System.Exception e) { Log.Error("PP 3D first person: " + e); On = true; Leave(); return; }
             wasOn3D = v.On; v.On = true; v.StopOrbit(); Vr = vr; Menu = false; side = 0f; Yaw = 90f; Pitch = 0f; safe = rb.position; eyeY = rb.position.y - Height / 2f; On = true; stepped = false; shift = stick = follow = 0f; vrHead = new Vector3(rb.position.x, eyeY + Height * .92f, 0f); hint = Time.unscaledTime + 14f;
@@ -93,9 +96,10 @@ namespace PP3D
         {
             if (!On) return;
             On = false; Cursor.visible = true; wasPaused = false; if (ui) ui.enabled = true; if (lamp) { lamp.cullingMask = lampMask; lamp.backgroundColor = lampColour; lamp = null; } View3D.I.On = wasOn3D;
+            Narrow();
             foreach (var f in fists) { Release(f); f.forget = 0f; Restore(f); if (f.go) Destroy(f.go); if (f.arm) Destroy(f.arm); }
             if (rb) Destroy(rb.gameObject); if (torso) Destroy(torso); if (floor) Destroy(floor); if (floorMesh) Destroy(floorMesh);
-            Vr = false;
+            Room.Flatten(); Vr = false;
         }
         void OnApplicationFocus(bool f) { if (On && !Vr) Cursor.visible = !f || Menu; }
 
@@ -138,11 +142,12 @@ namespace PP3D
 
         public float FeetY { get { return eyeY; } }
         public Vector2 Position { get { return rb ? (Vector2)rb.transform.position : Vector2.zero; } }
-        public float Side { get { return side; } set { side = Mathf.Clamp(value, -Height, Height); } }
+        public float Side { get { return side; } set { side = Mathf.Clamp(value, -Limit, Limit); } }
         Vector3 vrHead;
         public Vector3 Head { get { return Vr ? vrHead : new Vector3(Position.x, eyeY + Height * .92f, side); } }
         // where new things appear: just in front of you
-        public Vector2 Ahead { get { float d = Mathf.Sin(Yaw * Mathf.Deg2Rad) >= 0f ? 1f : -1f; return new Vector2(Position.x + d * Height * .9f, eyeY + Height * .55f); } }
+        public Vector2 Ahead { get { return new Vector2(Position.x + Mathf.Sin(Yaw * Mathf.Deg2Rad) * Height * 1.1f, eyeY + Height * .56f); } }
+        void SpawnHere() { Room.SpawnZ = Mathf.Clamp(side + Mathf.Cos(Yaw * Mathf.Deg2Rad) * Height * 1.1f, -Limit, Limit); Room.SpawnUntil = Time.unscaledTime + .3f; }
 
         public Pose3 View(float aspect)
         {
@@ -153,7 +158,7 @@ namespace PP3D
         // ---------------------------------------------------------------- keyboard and mouse
         void Desktop()
         {
-            if (Input.GetKeyDown(KeyCode.Tab)) { Menu = !Menu; Cursor.visible = Menu; int a, b; if (!Menu && Mouse.Focused) Mouse.Recentre(out a, out b); }
+            if (Input.GetKeyDown(KeyCode.Tab)) { Menu = !Menu; if (Menu) ShowItems(); Cursor.visible = Menu; int a, b; if (!Menu && Mouse.Focused) Mouse.Recentre(out a, out b); }
             bool paused = Global.main.GetPausedMenu() || DialogBox.IsAnyDialogboxOpen; if (paused != wasPaused) { wasPaused = paused; Cursor.visible = paused || Menu; int a, b; if (!paused && !Menu && Mouse.Focused) Mouse.Recentre(out a, out b); }
             bool play = !Menu && !paused && Mouse.Focused;
             Vector3 r, u, f; move = Vector2.zero;
@@ -178,18 +183,48 @@ namespace PP3D
                 if (!h.held && h.grab) outTo = Mathf.Max(outTo, .85f);
                 float sideways = (i == 0 ? -1f : 1f) * Mathf.Lerp(.17f, .03f, outTo);
                 h.aim = f; h.target = Head + r * (sideways * Height) + u * (Mathf.Lerp(-.19f, -.06f, outTo) * Height) + f * (Mathf.Lerp(h.held ? .38f : .32f, .7f, outTo) * Height);
-                if (outTo > 0f) h.target.z = Mathf.Lerp(h.target.z, 0f, outTo); // everything stands on one line, so punches lean towards it
+                if (outTo > 0f && !h.held) h.target.z = Mathf.Lerp(h.target.z, Lean(h.target), outTo); // a little help: punches lean towards whoever is in front of you
             }
         }
 
+        // the item list may have been folded away before
+        public static void ShowItems()
+        {
+            try { var t = Global.main.CatalogToggleBehaviour; if (!t || t.ToggledOn) return; t.ToggledOn = true; var c = CatalogBehaviour.Main; if (c && c.ResizableUIElementHandle) c.ResizableUIElementHandle.gameObject.SetActive(true); }
+            catch (System.Exception e) { Log.Error("PP 3D item list: " + e.Message); }
+        }
+
+        // nothing within reach? Then whatever you point at comes to your hand
+        PhysicalBehaviour Pull(Fist h, out Vector2 at)
+        {
+            PhysicalBehaviour best = null; float bd = .95f; at = h.rb.position; var from = Vr ? new Vector3(h.rb.position.x, h.rb.position.y, h.z) : Head; var aim = h.aim.normalized;
+            foreach (var c in Physics2D.OverlapCircleAll(new Vector2(from.x, from.y), Height * 2.2f))
+            {
+                if (c.isTrigger || !c.attachedRigidbody || c.attachedRigidbody.bodyType != RigidbodyType2D.Dynamic || c.GetComponent<LimbBehaviour>() || c.attachedRigidbody.mass > 20f) continue;
+                var p = c.attachedRigidbody.GetComponent<PhysicalBehaviour>(); if (!p || fists.Any(o => o.held == p)) continue;
+                var q = c.bounds.center; q.z = Room.Z(p.transform); var d = q - from; if (d.magnitude > Height * 2.2f) continue; float k = Vector3.Dot(d.normalized, aim); if (k > bd) { bd = k; best = p; at = new Vector2(q.x, q.y); }
+            }
+            return best;
+        }
+
+        float Lean(Vector3 at)
+        {
+            float best = Height * .3f, z = at.z;
+            foreach (var l in Room.All) if (l.root && !l.held && Mathf.Abs(l.box.center.x - at.x) < l.box.extents.x + Height * .35f && Mathf.Abs(l.box.center.y - at.y) < l.box.extents.y + Height * .15f && Lanes.Gap(l.z, at.z) < best) { best = Lanes.Gap(l.z, at.z); z = l.z; }
+            return z;
+        }
+
+        // people appear facing you, things appear pointing away from you
+        public string SpawnKey { get { bool left = Ahead.x < Position.x; var c = CatalogBehaviour.Main; var i = c ? c.SelectedItem : null; if (i && i.Prefab && i.Prefab.GetComponent<PersonBehaviour>()) left = !left; return left ? "spawnLeft" : "spawnRight"; } }
+
         // presses the game's own spawn key for one frame; Hooks puts the game's mouse right in front of you
         public bool Spawning; int spawnFrame = -1;
-        public void Spawn() { Spawning = true; spawnFrame = Time.frameCount; }
+        public void Spawn() { SpawnHere(); Spawning = true; spawnFrame = Time.frameCount; }
 
         // ---------------------------------------------------------------- VR: called by VrView with positions in the world
         public void VrInput(Vector3 head, Vector3 look, Vector2 stick, bool jumpNow)
         {
-            vrHead = head; Yaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg; Pitch = -Mathf.Asin(Mathf.Clamp(look.y, -1f, 1f)) * Mathf.Rad2Deg;
+            vrHead = head; side = head.z; Yaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg; Pitch = -Mathf.Asin(Mathf.Clamp(look.y, -1f, 1f)) * Mathf.Rad2Deg;
             move = stick.sqrMagnitude > .04f ? stick * 1.3f : Vector2.zero; if (jumpNow) jump = true;
         }
         // how far the room should move this frame, smoothed between physics steps
@@ -200,9 +235,10 @@ namespace PP3D
         void FixedUpdate()
         {
             if (!On || !rb) return;
+            Room.Step(Time.fixedDeltaTime, mine);
             Vector3 r, u, f; Axes(Yaw, 0f, out r, out u, out f);
             float speed = Height * 1.5f; var want = (f * move.y + r * move.x) * speed;
-            var ground = Solid(rb.position, Vector2.down, Height * .56f); bool stands = ground.collider || Physics2D.OverlapCircleAll(rb.position + Vector2.down * (Height * .5f), Height * .06f).Any(c => c != feet && !c.isTrigger && c != fists[0].col && c != fists[1].col);
+            var ground = Solid(rb.position, Vector2.down, Height * .56f); bool stands = ground.collider || Physics2D.OverlapCircleAll(rb.position + Vector2.down * (Height * .5f), Height * .06f).Any(c => c != feet && !c.isTrigger && !Physics2D.GetIgnoreCollision(c, feet) && c != fists[0].col && c != fists[1].col);
             grounded = stands ? .12f : grounded - Time.fixedDeltaTime;
             var v = rb.velocity;
             if (Vr)
@@ -216,20 +252,43 @@ namespace PP3D
             else v.x = Mathf.Lerp(v.x, want.x, grounded > 0f ? .5f : .12f);
             if (jump && grounded > 0f) { v.y = Mathf.Sqrt(2f * Mathf.Abs(Physics2D.gravity.y * rb.gravityScale) * Height * .7f); grounded = 0f; }
             jump = false; rb.velocity = Vector2.ClampMagnitude(v, Height * 14f); // nothing can fling you off the map
-            if (!Vr) Side += want.z * Time.fixedDeltaTime;
+            if (!Vr) Side = Sideways(side, side + want.z * Time.fixedDeltaTime, want.z);
+            foreach (var l in Room.All) if (l.root) Room.Touch(l, 0, feet, side, Height * .24f, l.held || Busy(l));
             if (ground.collider) safe = rb.position; else if (rb.position.y < safe.y - Height * 60f) { rb.position = safe + Vector2.up * Height; rb.velocity = Vector2.zero; }
-            foreach (var h in fists) Drive(h);
+            for (int i = 0; i < 2; i++) Drive(fists[i], i);
         }
 
-        void Drive(Fist h)
+        bool Busy(Lanes.Lane l) { return fists.Any(h => h.lane == l && h.ignored.Count > 0); }
+        // walking into someone from the side pushes them along instead of going through
+        float Sideways(float from, float to, float speed)
         {
-            float dt = Time.fixedDeltaTime; var to = new Vector2(h.target.x, h.target.y); var d = to - h.rb.position; h.z = h.target.z;
+            foreach (var l in Room.All)
+            {
+                if (!l.root || !l.off[0] || l.held || !Lanes.Inside(l, feet)) continue; float r = Height * .25f;
+                if (Lanes.Gap(to, l.z) >= r || Lanes.Gap(to, l.z) >= Lanes.Gap(from, l.z)) continue;
+                float s = to > from ? 1f : -1f; if (l.person && Mathf.Abs(l.vz) < Mathf.Abs(speed)) l.vz = Mathf.Lerp(l.vz, speed, .15f); to = s > 0f ? Mathf.Max(from, l.z - r) : Mathf.Min(from, l.z + r);
+            }
+            return to;
+        }
+
+        void Drive(Fist h, int index)
+        {
+            float dt = Time.fixedDeltaTime; var to = new Vector2(h.target.x, h.target.y); var d = to - h.rb.position; h.z = Mathf.Clamp(h.target.z, -Room.Width, Room.Width); float dz = h.z - h.lastZ; h.vz = Mathf.Abs(dz) > Height ? 0f : Mathf.Lerp(h.vz, dz / dt, .6f);
+            foreach (var l in Room.All)
+            {
+                if (!l.root || l.held) continue; float reach = Height * .15f;
+                if (!h.held && Mathf.Abs(dz) < Height && Mathf.Abs(h.vz) > Height * 2f && Lanes.Gap(h.lastZ, l.z) > reach && (Lanes.Gap(h.z, l.z) <= reach || (h.lastZ - l.z) * (h.z - l.z) < 0f))
+                    foreach (var c in Physics2D.OverlapCircleAll(h.rb.position, Height * .07f)) if (System.Array.IndexOf(l.cols, c) >= 0) { Room.Hit(l, c, h.rb.position, h.vz, Mathf.Clamp(PP3DPlugin.Punch.Value, .1f, 10f)); h.hit = Mathf.Max(h.hit, Mathf.Abs(h.vz)); break; }
+                Room.Touch(l, 1 + index, h.col, h.z, reach, Busy(l));
+            }
+            h.lastZ = h.z;
+            if (h.lane != null && h.held) { if (!h.lane.person) h.laneOff *= .85f; h.lane.z = Mathf.Clamp(h.z + h.laneOff, -Limit, Limit); h.lane.vz = 0f; }
             if (d.magnitude > Height * 2.5f && !h.held) { h.rb.position = to; h.rb.velocity = rb.velocity; return; }
-            float power = Mathf.Clamp(PP3DPlugin.Punch.Value, .1f, 10f); h.rb.mass = h.held ? 1f : 1.2f * power;
-            float drag = h.held ? Mathf.Min(1f, 60f * power / Mathf.Max(.01f, h.held.rigidbody.mass)) : 1f; // very heavy things follow slowly
-            h.rb.velocity = Vector2.ClampMagnitude(d / dt * .6f, Height * 22f) * drag;
-            bool near = Mathf.Abs(h.z) < Height * .3f; h.col.isTrigger = !near || h.held; // a fist beside the line passes by
-            if (h.grab && !h.held && near && Time.unscaledTime > h.forget) Grab(h);
+            float power = Mathf.Clamp(PP3DPlugin.Punch.Value, .1f, 10f); h.rb.mass = h.held ? 1f : .75f * power;
+            float drag = h.held ? Mathf.Min(1f, 60f * power / Mathf.Max(.01f, h.lane != null && h.lane.person ? h.lane.Mass : h.held.rigidbody.mass)) : 1f; // very heavy things follow slowly
+            h.rb.velocity = Vector2.ClampMagnitude(d / dt * .6f, Height * (h.held && h.lane != null && h.lane.person ? 7f : 22f)) * drag;
+            h.col.isTrigger = h.held || h.grab; // an open hand doesn't punch
+            if (h.grab && !h.held && Time.unscaledTime > h.forget) Grab(h);
             else if (!h.grab && h.held) Release(h);
             if (h.held)
             {
@@ -247,11 +306,11 @@ namespace PP3D
             foreach (var c in Physics2D.OverlapCircleAll(h.rb.position, Height * .16f))
             {
                 if (c.isTrigger || !c.attachedRigidbody || c.attachedRigidbody == rb || c.attachedRigidbody.bodyType != RigidbodyType2D.Dynamic) continue;
-                var p = c.attachedRigidbody.GetComponent<PhysicalBehaviour>(); if (!p || fists.Any(o => o.held == p)) continue;
+                var p = c.attachedRigidbody.GetComponent<PhysicalBehaviour>(); if (!p || fists.Any(o => o.held == p) || Lanes.Gap(Room.Z(p.transform), h.z) > Height * .24f) continue;
                 var q = c.ClosestPoint(h.rb.position); float d = (q - h.rb.position).magnitude; if (d < bd) { bd = d; best = p; at = q; }
             }
-            if (!best) return;
-            var o2 = best.rigidbody; h.held = best;
+            if (!best) { best = Pull(h, out at); if (!best) return; best.transform.position += new Vector3(h.rb.position.x - at.x, h.rb.position.y - at.y, 0f); best.rigidbody.velocity = Vector2.zero; Physics2D.SyncTransforms(); }
+            var o2 = best.rigidbody; h.held = best; h.lane = Room.Of(best.transform); if (h.lane != null) { h.lane.held = true; h.laneOff = h.lane.z - h.z; }
             foreach (var c in best.transform.root.GetComponentsInChildren<Collider2D>())
             { if (c == h.col) continue; Physics2D.IgnoreCollision(c, h.col); if (c.attachedRigidbody == o2) { Physics2D.IgnoreCollision(c, feet); h.ignored.Add(c); } else h.ignored.Add(c); }
             h.rb.rotation = Angle(h);
@@ -272,6 +331,7 @@ namespace PP3D
         {
             if (h.joint) Destroy(h.joint); h.joint = null;
             if (h.held) h.forget = Time.unscaledTime + .35f; h.held = null;
+            if (h.lane != null && !fists.Any(o => o != h && o.held && o.lane == h.lane) && h.lane.held) { h.lane.held = false; h.lane.vz = Mathf.Clamp(h.vz, -Height * 12f, Height * 12f); }
         }
         // let go of something and it passes your hand for a moment, so throws don't bounce off your own fingers
         void Restore(Fist h)
@@ -284,9 +344,12 @@ namespace PP3D
         void Use(Fist h)
         {
             bool now = h.use && h.held;
+            if (now) Room.Aim(h.lane, new Vector3(h.rb.position.x, h.rb.position.y, h.z), h.aim);
+            try {
             if (now && !h.wasUse) h.held.ForceSendUse();
             if (now) // automatic weapons listen to this one every frame
                 foreach (var ch in ActivationPropagation.AllChannels) h.held.BroadcastMessage("UseContinuous", new ActivationPropagation(h.held.transform.root, ch, h.held.gameObject), SendMessageOptions.DontRequireReceiver);
+            } finally { Room.AimDone(); }
             h.wasUse = now;
         }
 
@@ -311,12 +374,12 @@ namespace PP3D
             }
         }
 
-        // the map is nearly black, so lay tiles on the ground around you
+        // the map is nearly black, so lay tiles on the ground around you, right across the room
         void DrawFloor()
         {
-            float cell = Height * .5f; int me = Mathf.FloorToInt(Position.x / cell); if (me == floorCell && Time.unscaledTime < floorNext) return;
-            floorCell = me; floorNext = Time.unscaledTime + .5f;
-            var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>(); const int N = 22, Z = 4;
+            float cell = Height; int me = Mathf.FloorToInt(Position.x / cell); if (Mathf.Abs(me - floorCell) < 5 && Mathf.Abs(Position.y - floorAt) < Height && Time.unscaledTime < floorNext) return;
+            floorCell = me; floorAt = Position.y; floorNext = Time.unscaledTime + 2f;
+            var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>(); const int N = 42; int Z = Mathf.Clamp(Mathf.CeilToInt(Room.Width / cell), 2, 60);
             var top = new float?[N * 2 + 2];
             for (int i = 0; i < top.Length; i++) { var h = Solid(new Vector2((me - N + i) * cell, Position.y + Height * .3f), Vector2.down, Height * 12f); if (h.collider) top[i] = h.point.y + .004f * Height; }
             for (int i = 0; i + 1 < top.Length; i++)
@@ -324,13 +387,32 @@ namespace PP3D
                 if (top[i] == null || top[i + 1] == null || Mathf.Abs(top[i].Value - top[i + 1].Value) > cell * 1.5f) continue;
                 for (int z = -Z; z < Z; z++)
                 {
-                    float x0 = (me - N + i) * cell, x1 = x0 + cell, k = ((me - N + i + z) & 1) == 0 ? .5f : .4f; int n = v.Count;
+                    int X = me - N + i; float x0 = X * cell, x1 = x0 + cell, k = ((X + z) & 1) == 0 ? .46f : .4f; if (X % 10 == 0 || z % 10 == 0) k *= .82f; int n = v.Count;
                     v.Add(new Vector3(x0, top[i].Value, z * cell)); v.Add(new Vector3(x1, top[i + 1].Value, z * cell)); v.Add(new Vector3(x1, top[i + 1].Value, (z + 1) * cell)); v.Add(new Vector3(x0, top[i].Value, (z + 1) * cell));
-                    var col = z == -1 || z == 0 ? new Color(k * 1.25f, k * 1.12f, k * .9f) : new Color(k, k, k * 1.08f); // the warm strip is where everyone stands
-                    for (int q = 0; q < 4; q++) c.Add(col); t.Add(n); t.Add(n + 1); t.Add(n + 2); t.Add(n); t.Add(n + 2); t.Add(n + 3);
+                    var col = new Color(k, k, k * 1.08f); for (int q = 0; q < 4; q++) c.Add(col); t.Add(n); t.Add(n + 1); t.Add(n + 2); t.Add(n); t.Add(n + 2); t.Add(n + 3);
                 }
             }
-            floorMesh.Clear(); floorMesh.SetVertices(v); floorMesh.SetColors(c); floorMesh.SetTriangles(t, 0); floorMesh.RecalculateBounds();
+            floorMesh.Clear(); floorMesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; floorMesh.SetVertices(v); floorMesh.SetColors(c); floorMesh.SetTriangles(t, 0); floorMesh.RecalculateBounds();
+        }
+
+        // the game's back wall is ten steps away, so push it out to the edge of the room and put a second one opposite
+        readonly List<KeyValuePair<Transform, float>> moved = new List<KeyValuePair<Transform, float>>(); readonly List<GameObject> walls = new List<GameObject>();
+        void Widen()
+        {
+            float w = Room.Width;
+            foreach (var r in FindObjectsOfType<Renderer>())
+            {
+                var p = r.transform.position; if (p.z < 5f || p.z >= w || r.GetComponentInParent<Rigidbody2D>() || r.bounds.size.x < Height * 30f) continue;
+                var sr = r as SpriteRenderer; moved.Add(new KeyValuePair<Transform, float>(r.transform, p.z)); r.transform.position = new Vector3(p.x, p.y, w + (sr ? .1f : 1f));
+                if (!sr) continue;
+                var g = new GameObject("PP3D wall") { layer = r.gameObject.layer }; g.transform.position = new Vector3(p.x, p.y, -w - .1f); g.transform.rotation = r.transform.rotation; g.transform.localScale = r.transform.lossyScale;
+                var n = g.AddComponent<SpriteRenderer>(); n.sprite = sr.sprite; n.sharedMaterial = sr.sharedMaterial; n.color = sr.color; n.drawMode = sr.drawMode; if (sr.drawMode != SpriteDrawMode.Simple) n.size = sr.size; n.sortingLayerID = sr.sortingLayerID; n.sortingOrder = sr.sortingOrder; walls.Add(g);
+            }
+        }
+        void Narrow()
+        {
+            foreach (var m in moved) if (m.Key) { var p = m.Key.position; m.Key.position = new Vector3(p.x, p.y, m.Value); }
+            foreach (var g in walls) if (g) Destroy(g); moved.Clear(); walls.Clear();
         }
 
         void OnGUI()
