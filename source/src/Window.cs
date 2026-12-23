@@ -74,7 +74,7 @@ namespace PPModLoader
                 if (Time.unscaledTime < hint || !Global.main)
                 {
                     var all = l.All; int on = all.Count(m => l.StateOf(m) == ModState.On) + PluginHost.All.Count(p => p.Running);
-                    if (GUI.Button(new Rect(12, 34, 250, 44), "<color=#ff9926><b>PPModLoader</b></color>  " + on + " on  (" + PPModLoader.Main.WindowKey.Value + ")", hintBtn)) Toggle();
+                    if (GUI.Button(Global.main ? new Rect((Screen.width / scale - 250) / 2, 10, 250, 34) : new Rect(12, Screen.height / scale - 56, 250, 44), "<color=#ff9926><b>PPModLoader</b></color>  " + on + " on  (" + PPModLoader.Main.WindowKey.Value + ")", hintBtn)) Toggle();
                 }
                 return;
             }

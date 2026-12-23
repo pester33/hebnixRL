@@ -51,12 +51,12 @@ nav{display:flex;flex-wrap:wrap;gap:4px 22px;padding-block:14px;font-weight:500}
       <h1>Mods for People Playground, back on</h1>
       <p>PPModLoader gets C# mods from your Mods folder running again. It works on its own, so you don't need BepInEx or anything else.</p>
       <a class="btn" href="download/PPModLoader.zip" download>Download for Windows</a>
-      <small>Version 2.0.1 beta, 1.1 MB zip, free. This version is new, so expect a bug or two.</small>
+      <small>Version 2.0.2 beta, 1.1 MB zip, free. This version is new, so expect a bug or two.</small>
     </div>
     <div class="rig">
       <svg class="cab" viewBox="0 0 240 146" aria-hidden="true"><path d="M60 0h120v12H60z" fill="#181512"/><path d="M120 0v62" stroke="#181512" stroke-width="7"/><rect x="101" y="52" width="38" height="30" rx="6" fill="#181512"/><path d="M120 80v10a13 13 0 1 1-13 13" fill="none" stroke="#181512" stroke-width="9" stroke-linecap="round"/><path d="M120 114 26 146M120 114l94 32" stroke="#181512" stroke-width="4"/></svg>
       <div class="win" role="group" aria-label="Demo of the PPModLoader window">
-        <header>PPMODLOADER 2.0.1</header>
+        <header>PPMODLOADER 2.0.2</header>
         <ul id="demo"></ul>
         <footer id="msg" aria-live="polite">This is a demo with made-up mods. Try the buttons.</footer>
       </div>
@@ -113,7 +113,7 @@ kbd{font:700 15px Rubik,sans-serif;border:1px solid var(--line);border-bottom-wi
   <p style="margin-top:12px;max-width:42em">Unzip these into the game folder the same way, restart the game, then turn them on in the <kbd>F7</kbd> window.</p>
   <div class="mods">
     <article><div><h3>Multiplayer</h3><p>Play with friends using a join code or a Steam invite. See each other's cursors, and get told when someone has a mod you don't.</p><small>Version 1.1.1 beta. Press F8 in game. Everyone needs it.</small></div><a class="btn s" href="download/Multiplayer.zip" download>Download Multiplayer</a></article>
-    <article><div><h3>PP 3D</h3><p>Gives the game a 3D look: objects get real thickness, and you can turn the camera around them.</p><small>Version 1.1.0, experimental. F9 turns 3D on or off, F10 is free look.</small></div><a class="btn s" href="download/PP3D.zip" download>Download PP 3D</a></article>
+    <article><div><h3>PP 3D</h3><p>See the game in real 3D, or step inside it: walk around in first person, punch people, grab things and use weapons. Nothing can hurt you.</p><small>Version 3.0.0 beta. F6 is first person, F9 turns 3D on or off, F10 is free look. F11 is VR through SteamVR, which nobody has tested on a headset yet.</small></div><a class="btn s" href="download/PP3D.zip" download>Download PP 3D</a></article>
     <article><div><h3>Handheld</h3><p>Play with sticks and buttons on a ROG Ally, Legion Go, MSI Claw or any Xbox-style controller, with bigger menus for small screens.</p><small>Version 1.0.0 beta. Hold View in game to see every button.</small></div><a class="btn s" href="download/Handheld.zip" download>Download Handheld</a></article>
   </div>
 </div></section>
@@ -173,9 +173,11 @@ namespace Mod
   <details open><summary>Nothing happens when I press F7</summary><p>Check that <b>winhttp.dll</b> and the <b>PPModLoader</b> folder are right next to People Playground.exe. If they are, open <b>PPModLoader\log.txt</b>: the last lines say what went wrong. If there's no log file, the loader never started.</p></details>
   <details><summary>The buttons don't work on my handheld</summary><p>Turn on Handheld in the PPModLoader window first. On a ROG Ally, set the control mode to <b>Gamepad</b> in Armoury Crate or Command Center. If one press does two things, turn off Steam Input for the game: in Steam, right-click People Playground, then <b>Properties</b> and <b>Controller</b>. Cursor speed and menu size are in <b>PPModLoader\settings\pester.pphandheld.cfg</b>.</p></details>
   <details><summary>Does it work on Steam Deck?</summary><p>It might, but nobody has tried it yet. Set the game to run with <b>Proton</b> in Steam's compatibility settings, and put this in its launch options: <code>WINEDLLOVERRIDES="winhttp=n,b" %command%</code></p></details>
+  <details><summary>What are the first person controls?</summary><p>Press <b>F6</b> in a map. WASD walks, Space jumps, and left and right click punch with each hand. Q and E grab with each hand, and the same key lets go. While you hold something, click uses it. Tab opens the menus to pick an item, and R spawns it in front of you.</p></details>
+  <details><summary>How do I play in VR?</summary><p>You need a PC VR headset and SteamVR, which is free on Steam. For a Meta Quest, connect it to your PC with Meta Horizon Link first. Start SteamVR, load a map and press <b>F11</b>. Grip grabs, trigger uses, A jumps, B opens the menu, X spawns and the left stick walks. This is brand new, so take breaks if you feel sick.</p></details>
   <details><summary>A mod says ERROR</summary><p>The code doesn't work with this version of the game. The F7 window shows the exact problem, which is what the mod's maker needs to fix it.</p></details>
   <details><summary>A mod is on but its item isn't there</summary><p>Changes apply when a map loads. Go back to the menu and load the map again.</p></details>
-  <details><summary>My antivirus complains</summary><p>The loader starts through a file called winhttp.dll, and some antivirus programs distrust that method. Only use the zip from this page. You can check that yours is the same file: its SHA-256 should be <code>bc80bf4c57b0715537ea66956af910d412d3ccc72b49f6fda1f2096223369d9b</code></p></details>
+  <details><summary>My antivirus complains</summary><p>The loader starts through a file called winhttp.dll, and some antivirus programs distrust that method. Only use the zip from this page. You can check that yours is the same file: its SHA-256 should be <code>0290954448e54b5b95fb800c6c19647d1deac19b51437f2fad7f8561b73792cd</code></p></details>
   <details><summary>How do I remove it?</summary><p>Delete <b>winhttp.dll</b>, <b>doorstop_config.ini</b> and the <b>PPModLoader</b> folder. The game's own files are never changed.</p></details>
 </div></section>
 <footer class="f"><div class="w"><p>A fan project, not made or supported by the makers of People Playground.</p><a href="https://github.com/pester33/hebnixRL/tree/gh-pages/source">Source code</a><a href="LICENSE.txt">License: GPL-3.0</a><a href="licenses.txt">Licenses of included tools</a></div></footer>
